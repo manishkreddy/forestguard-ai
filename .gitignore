@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.venv/
+venv/
+env/
+
+# Local tunnel binary & deployment archive
+cloudflared.exe
+ForestGuard_AI_Deploy.zip
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.ipynb_checkpoints/
