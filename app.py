@@ -189,10 +189,11 @@ st.markdown("""
     }
     .metric-value {
         font-family: 'Orbitron', monospace;
-        font-size: 1.7rem;
+        font-size: clamp(1.1rem, 1.8vw, 1.55rem);
         font-weight: 700;
         color: #00f2fe;
         margin-top: 0.3rem;
+        white-space: nowrap;
         text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
     }
 
@@ -257,13 +258,21 @@ st.markdown("""
 
 # ----------------- LOAD MODEL BUNDLE -----------------
 MODEL_FILE = os.path.join(os.path.dirname(__file__), "forest_guard_model.pkl")
+CLEAN_CSV_FILE = os.path.join(os.path.dirname(__file__), "algerian_forest_fires_cleaned.csv")
 
 @st.cache_resource
 def load_model_bundle():
-    if not os.path.exists(MODEL_FILE):
-        import forest_guard_model
+    if os.path.exists(MODEL_FILE):
+        try:
+            return joblib.load(MODEL_FILE)
+        except Exception:
+            pass
+    import forest_guard_model
+    if os.path.exists(CLEAN_CSV_FILE):
+        df = pd.read_csv(CLEAN_CSV_FILE)
+    else:
         df = forest_guard_model.load_and_preprocess_data()
-        forest_guard_model.train_and_evaluate(df)
+    forest_guard_model.train_and_evaluate(df)
     return joblib.load(MODEL_FILE)
 
 bundle = load_model_bundle()
@@ -438,6 +447,7 @@ def generate_leaflet_map_html(sectors, center_lat, center_lon, zoom=10, map_heig
             }}
             .leaflet-popup-tip {{ background: rgba(15, 23, 42, 0.95) !important; }}
             .leaflet-container {{ background: #070a13 !important; }}
+            .leaflet-tile-pane {{ filter: brightness(0.65) contrast(1.15) saturate(0.85); }}
             
             /* High-Tech Map Legend */
             .cyber-legend {{
@@ -482,10 +492,9 @@ def generate_leaflet_map_html(sectors, center_lat, center_lon, zoom=10, map_heig
         <script>
             var map = L.map('map', {{ zoomControl: true, attributionControl: false }}).setView([{center_lat}, {center_lon}], {zoom});
             
-            // CartoDB Dark Matter tile layer
-            L.tileLayer('https://{{s}}.basemaps.cartocdn.com/dark_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{
-                maxZoom: 18,
-                subdomains: 'abcd'
+            // Esri World Imagery Satellite layer (no API key required)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}', {{
+                maxZoom: 18
             }}).addTo(map);
 
             var sectors = {sectors_json};
